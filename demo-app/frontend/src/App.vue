@@ -1,0 +1,55 @@
+<script setup>
+import { ref } from 'vue'
+import FileUpload from './components/FileUpload.vue'
+import TransactionTable from './components/TransactionTable.vue'
+import CategoryChart from './components/CategoryChart.vue'
+import SubscriptionList from './components/SubscriptionList.vue'
+import AnomalyAlerts from './components/AnomalyAlerts.vue'
+import MonthlySummary from './components/MonthlySummary.vue'
+
+const transactions = ref([])
+const summary = ref(null)
+const subscriptions = ref([])
+const anomalies = ref([])
+const isLoaded = ref(false)
+
+const handleDataLoaded = (data) => {
+  transactions.value = data.transactions
+  summary.value = data.summary
+  subscriptions.value = data.subscriptions
+  anomalies.value = data.anomalies
+  isLoaded.value = true
+}
+
+const dismissAnomaly = (id) => {
+  anomalies.value = anomalies.value.filter(a => a.id !== id)
+}
+</script>
+
+<template>
+  <div class="min-h-screen bg-gray-50">
+    <header class="bg-white shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 py-6">
+        <h1 class="text-3xl font-bold text-gray-900">Personal Finance Categorizer</h1>
+        <p class="mt-1 text-gray-500">Upload your transactions to analyze spending patterns</p>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+      <FileUpload @data-loaded="handleDataLoaded" />
+
+      <div v-if="isLoaded" class="mt-8 space-y-8">
+        <AnomalyAlerts :anomalies="anomalies" @dismiss="dismissAnomaly" />
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <MonthlySummary :summary="summary" />
+          <CategoryChart :categories="summary?.categories || []" />
+        </div>
+
+        <SubscriptionList :subscriptions="subscriptions" />
+
+        <TransactionTable :transactions="transactions" />
+      </div>
+    </main>
+  </div>
+</template>
