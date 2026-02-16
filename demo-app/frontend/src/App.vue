@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import FileUpload from './components/FileUpload.vue'
 import TransactionTable from './components/TransactionTable.vue'
 import CategoryChart from './components/CategoryChart.vue'
+import SpendingTrendChart from './components/SpendingTrendChart.vue'
 import SubscriptionList from './components/SubscriptionList.vue'
 import AnomalyAlerts from './components/AnomalyAlerts.vue'
 import MonthlySummary from './components/MonthlySummary.vue'
@@ -45,6 +46,8 @@ const dismissAnomaly = (id) => {
           <MonthlySummary :summary="summary" />
           <CategoryChart :categories="summary?.categories || []" />
         </div>
+
+        <SpendingTrendChart :transactions="transactions" />
 
         <SubscriptionList :subscriptions="subscriptions" />
 
