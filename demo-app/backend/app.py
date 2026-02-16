@@ -9,6 +9,9 @@ from categorizer import categorize_transaction
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from models import (
+    Budget,
+    BudgetStatus,
+    BudgetSummary,
     Category,
     CategorySummary,
     MonthlySummary,
@@ -28,6 +31,7 @@ app.add_middleware(
 )
 
 transactions_store: List[Transaction] = []
+budgets_store: Dict[Category, float] = {}
 
 
 def parse_csv(content: bytes) -> List[Transaction]:
@@ -239,3 +243,88 @@ async def get_anomalies_endpoint():
 @app.get("/api/health")
 async def health_check():
     return {"status": "healthy"}
+
+
+def calculate_budget_status() -> BudgetSummary:
+    category_spending: Dict[Category, float] = defaultdict(float)
+    for txn in transactions_store:
+        if txn.amount > 0:
+            category_spending[txn.category] += txn.amount
+
+    budget_statuses = []
+    for category, limit in budgets_store.items():
+        spent = category_spending.get(category, 0)
+        remaining = limit - spent
+        percentage = (spent / limit * 100) if limit > 0 else 0
+
+        budget_statuses.append(
+            BudgetStatus(
+                category=category.value,
+                monthly_limit=round(limit, 2),
+                spent=round(spent, 2),
+                remaining=round(remaining, 2),
+                percentage_used=round(percentage, 1),
+                is_over_budget=spent > limit,
+            )
+        )
+
+    budget_statuses.sort(key=lambda x: -x.percentage_used)
+
+    total_budgeted = sum(budgets_store.values())
+    total_spent = sum(s.spent for s in budget_statuses)
+    total_remaining = total_budgeted - total_spent
+
+    return BudgetSummary(
+        budgets=budget_statuses,
+        total_budgeted=round(total_budgeted, 2),
+        total_spent=round(total_spent, 2),
+        total_remaining=round(total_remaining, 2),
+    )
+
+
+@app.get("/api/budgets", response_model=BudgetSummary)
+async def get_budgets():
+    return calculate_budget_status()
+
+
+@app.post("/api/budgets", response_model=BudgetSummary)
+async def set_budgets(budgets: List[Budget]):
+    global budgets_store
+    budgets_store = {}
+    for budget in budgets:
+        if budget.monthly_limit > 0:
+            budgets_store[budget.category] = budget.monthly_limit
+    return calculate_budget_status()
+
+
+@app.put("/api/budgets/{category}", response_model=BudgetSummary)
+async def update_budget(category: str, budget: Budget):
+    try:
+        cat = Category(category)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid category: {category}")
+
+    if budget.monthly_limit > 0:
+        budgets_store[cat] = budget.monthly_limit
+    elif cat in budgets_store:
+        del budgets_store[cat]
+
+    return calculate_budget_status()
+
+
+@app.delete("/api/budgets/{category}", response_model=BudgetSummary)
+async def delete_budget(category: str):
+    try:
+        cat = Category(category)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid category: {category}")
+
+    if cat in budgets_store:
+        del budgets_store[cat]
+
+    return calculate_budget_status()
+
+
+@app.get("/api/categories")
+async def get_categories():
+    return [{"value": c.value, "name": c.value} for c in Category if c != Category.INCOME]
