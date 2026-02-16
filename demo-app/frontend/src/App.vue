@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import axios from 'axios'
 import FileUpload from './components/FileUpload.vue'
 import TransactionTable from './components/TransactionTable.vue'
 import CategoryChart from './components/CategoryChart.vue'
@@ -7,19 +8,36 @@ import SpendingTrendChart from './components/SpendingTrendChart.vue'
 import SubscriptionList from './components/SubscriptionList.vue'
 import AnomalyAlerts from './components/AnomalyAlerts.vue'
 import MonthlySummary from './components/MonthlySummary.vue'
+import BudgetSettings from './components/BudgetSettings.vue'
+import BudgetTracker from './components/BudgetTracker.vue'
 
 const transactions = ref([])
 const summary = ref(null)
 const subscriptions = ref([])
 const anomalies = ref([])
+const budgetSummary = ref(null)
 const isLoaded = ref(false)
 
-const handleDataLoaded = (data) => {
+const loadBudgets = async () => {
+  try {
+    const response = await axios.get('/api/budgets')
+    budgetSummary.value = response.data
+  } catch (error) {
+    console.error('Error loading budgets:', error)
+  }
+}
+
+const handleDataLoaded = async (data) => {
   transactions.value = data.transactions
   summary.value = data.summary
   subscriptions.value = data.subscriptions
   anomalies.value = data.anomalies
   isLoaded.value = true
+  await loadBudgets()
+}
+
+const handleBudgetsUpdated = (data) => {
+  budgetSummary.value = data
 }
 
 const dismissAnomaly = (id) => {
@@ -45,6 +63,11 @@ const dismissAnomaly = (id) => {
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <MonthlySummary :summary="summary" />
           <CategoryChart :categories="summary?.categories || []" />
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <BudgetSettings @budgets-updated="handleBudgetsUpdated" />
+          <BudgetTracker :budget-summary="budgetSummary" />
         </div>
 
         <SpendingTrendChart :transactions="transactions" />
