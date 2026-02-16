@@ -59,3 +59,24 @@ class UploadResponse(BaseModel):
     summary: MonthlySummary
     subscriptions: List[Subscription]
     anomalies: List[Transaction]
+
+
+class Budget(BaseModel):
+    category: Category
+    monthly_limit: float
+
+
+class BudgetStatus(BaseModel):
+    category: str
+    monthly_limit: float
+    spent: float
+    remaining: float
+    percentage_used: float
+    is_over_budget: bool
+
+
+class BudgetSummary(BaseModel):
+    budgets: List[BudgetStatus]
+    total_budgeted: float
+    total_spent: float
+    total_remaining: float
