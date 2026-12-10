@@ -4,6 +4,7 @@ import axios from 'axios'
 import FileUpload from './components/FileUpload.vue'
 import TransactionTable from './components/TransactionTable.vue'
 import CategoryChart from './components/CategoryChart.vue'
+import CategoryTrendChart from './components/CategoryTrendChart.vue'
 import SubscriptionList from './components/SubscriptionList.vue'
 import AnomalyAlerts from './components/AnomalyAlerts.vue'
 import MonthlySummary from './components/MonthlySummary.vue'
@@ -63,6 +64,8 @@ const dismissAnomaly = (id) => {
           <MonthlySummary :summary="summary" />
           <CategoryChart :categories="summary?.categories || []" />
         </div>
+
+        <CategoryTrendChart :transactions="transactions" />
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <BudgetSettings @budgets-updated="handleBudgetsUpdated" />
